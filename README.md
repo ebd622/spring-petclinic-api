@@ -19,8 +19,8 @@ Java 17 or later is required for the build, and the application can run with Jav
 You first need to clone the project locally:
 
 ```bash
-git clone https://github.com/spring-projects/spring-petclinic.git
-cd spring-petclinic
+git clone https://github.com/ebd622/spring-petclinic-api.git
+cd spring-petclinic-api
 ```
 If you are using Maven, you can start the application on the command-line as follows:
 
