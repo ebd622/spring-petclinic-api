@@ -1,0 +1,16 @@
+name: Keep Render App Alive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Spring Boot App
+        run: |
+          curl --fail --silent --show-error \
+            --max-time 60 \
+            https://spring-petclinic-4-0-0.onrender.com/owners/find
