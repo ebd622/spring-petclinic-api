@@ -145,6 +145,18 @@
   </dependencies>
 
   <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>specs/001-mvc-api-migration/contracts</directory>
+        <targetPath>api-contract</targetPath>
+        <includes>
+          <include>openapi.yaml</include>
+        </includes>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

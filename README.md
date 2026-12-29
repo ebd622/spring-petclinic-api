@@ -40,6 +40,30 @@ You can then access the Petclinic at <http://localhost:8080/>.
 You can, of course, run Petclinic in your favorite IDE.
 See below for more details.
 
+## Versioned API in trusted deployments
+
+The existing MVC application and `/vets` work without API opt-in. The REST API and its
+OpenAPI contract at `/api/v1/openapi.yaml` are off by default. After verifying the private
+route, set `PETCLINIC_API_ENABLED=true` and set `PETCLINIC_API_BROWSER_ORIGIN` to the external
+trusted origin (scheme, host, optional port, no path), for example `https://clinic.internal`.
+Trusted non-browser clients may omit `Origin`. Cross-origin browser access is not supported.
+
+Route the entire `/api/v1` namespace, including the contract, only through trusted ingress.
+Deny `/api/v1` and every path under it on public MVC ingress, and prevent external clients from
+reaching the application listener directly. Keep the API disabled on the supplied Kubernetes
+NodePort deployment until those controls have been verified from both trusted and external
+networks. The application's origin check is not a network access control.
+
+Pilot one workflow first: book a visit from a trusted API client and review the new visit in
+the owner's existing MVC details page. Keep other workflows on MVC. To roll back, disable the
+private API route, set `PETCLINIC_API_ENABLED=false`, and redeploy or restart against the same
+database. Committed records remain available in MVC; no synchronization or migration is needed.
+See the [coexistence quickstart](specs/001-mvc-api-migration/quickstart.md) for the pilot and
+deployment checks.
+
+Keep `/actuator` and its health endpoint off public ingress. Kubernetes probes can continue
+using `/livez` and `/readyz` directly on the workload.
+
 ## Building a Container
 
 There is no `Dockerfile` in this project. You can build a container image (if you have a docker daemon) using the Spring Boot build plugin:

@@ -20,6 +20,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 /**
  * Repository class for <code>Owner</code> domain objects. All method names are compliant
@@ -44,6 +45,26 @@ public interface OwnerRepository extends JpaRepository<Owner, Integer> {
 	 */
 	Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable);
 
+	Page<OwnerSummary> findProjectedByLastNameStartingWith(String lastName, Pageable pageable);
+
+	long countByLastNameStartingWith(String lastName);
+
+	interface OwnerSummary {
+
+		int getId();
+
+		String getFirstName();
+
+		String getLastName();
+
+		String getAddress();
+
+		String getCity();
+
+		String getTelephone();
+
+	}
+
 	/**
 	 * Retrieve an {@link Owner} from the data store by id.
 	 * <p>
@@ -58,5 +79,9 @@ public interface OwnerRepository extends JpaRepository<Owner, Integer> {
 	 * input for id)
 	 */
 	Optional<Owner> findById(Integer id);
+
+	// Lock only the row: loading an Owner here would also load its eager pets.
+	@Query(value = "select id from owners where id = :id for update", nativeQuery = true)
+	Optional<Integer> lockOwner(int id);
 
 }

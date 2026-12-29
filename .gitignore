@@ -1,5 +1,11 @@
 HELP.md
 pom.xml.bak
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*.class
+*.jar
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

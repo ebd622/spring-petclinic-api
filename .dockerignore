@@ -1,0 +1,13 @@
+.git/
+.idea/
+.vscode/
+.DS_Store
+Dockerfile*
+.dockerignore
+*.log*
+.env*
+coverage/
+node_modules/
+target/
+build/
+.gradle/

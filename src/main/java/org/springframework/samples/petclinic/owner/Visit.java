@@ -48,7 +48,11 @@ public class Visit extends BaseEntity {
 	 * Creates a new instance of Visit for tomorrow
 	 */
 	public Visit() {
-		this.date = LocalDate.now().plusDays(1);
+		this.date = earliestDate();
+	}
+
+	static LocalDate earliestDate() {
+		return LocalDate.now().plusDays(1);
 	}
 
 	public LocalDate getDate() {

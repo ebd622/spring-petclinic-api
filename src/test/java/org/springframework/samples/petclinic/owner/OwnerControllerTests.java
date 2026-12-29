@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledInNativeImage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -62,6 +63,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Wick Dynex
  */
 @WebMvcTest(OwnerController.class)
+@Import(OwnerService.class)
 @DisabledInNativeImage
 @DisabledInAotMode
 class OwnerControllerTests {
@@ -208,6 +210,12 @@ class OwnerControllerTests {
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/owners?page=1&lastName=Franklin"));
 		}
+	}
+
+	@Test
+	void invalidPageNumberKeepsTrimmedSearchWhenRedirecting() throws Exception {
+		mockMvc.perform(get("/owners").param("page", "0").param("lastName", " Franklin "))
+			.andExpect(redirectedUrl("/owners?page=1&lastName=Franklin"));
 	}
 
 	@Test

@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.samples.petclinic.owner.Owner;
@@ -23,7 +24,8 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
+		properties = { "petclinic.api.enabled=true", "petclinic.api.browser-origin=https://clinic.example" })
 public class PetClinicConcurrencyTests {
 
 	@LocalServerPort
@@ -31,6 +33,65 @@ public class PetClinicConcurrencyTests {
 
 	@Autowired
 	private OwnerRepository ownerRepository;
+
+	@Test
+	void blocksCaseVariantDuplicateAcrossMvcAndApi() throws Exception {
+		int ownerId = 2;
+		String petName = "MixedChannelPet";
+		RestClient client = RestClient.builder().baseUrl("http://localhost:" + this.port).build();
+		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+		form.add("name", petName);
+		form.add("birthDate", "2020-01-01");
+		form.add("type", "cat");
+		var ready = new CountDownLatch(2);
+		var start = new CountDownLatch(1);
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			var mvc = executor.submit(() -> {
+				ready.countDown();
+				assertThat(start.await(10, TimeUnit.SECONDS)).isTrue();
+				return client.post()
+					.uri("/owners/{ownerId}/pets/new", ownerId)
+					.contentType(MediaType.APPLICATION_FORM_URLENCODED)
+					.body(form)
+					.exchange((request, response) -> ResponseEntity.status(response.getStatusCode())
+						.headers(response.getHeaders())
+						.body(response.bodyTo(String.class)));
+			});
+			var api = executor.submit(() -> {
+				ready.countDown();
+				assertThat(start.await(10, TimeUnit.SECONDS)).isTrue();
+				return client.post()
+					.uri("/api/v1/owners/{ownerId}/pets", ownerId)
+					.contentType(MediaType.APPLICATION_JSON)
+					.body("""
+							{"name":"MIXEDCHANNELPET","birthDate":"2020-01-01","typeId":1}
+							""")
+					.exchange((request, response) -> response.getStatusCode());
+			});
+			assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+			start.countDown();
+			var mvcResult = mvc.get(10, TimeUnit.SECONDS);
+			var apiStatus = api.get(10, TimeUnit.SECONDS);
+			if (apiStatus == HttpStatus.CREATED) {
+				assertThat(mvcResult.getStatusCode()).isEqualTo(HttpStatus.OK);
+				assertThat(mvcResult.getBody()).contains("is already in use");
+			}
+			else {
+				assertThat(apiStatus).isEqualTo(HttpStatus.CONFLICT);
+				assertThat(mvcResult.getStatusCode()).isEqualTo(HttpStatus.FOUND);
+				assertThat(mvcResult.getHeaders().getLocation()).isNotNull();
+				assertThat(mvcResult.getHeaders().getLocation().getPath().split(";", 2)[0])
+					.isEqualTo("/owners/" + ownerId);
+			}
+			assertThat(this.ownerRepository.findById(ownerId).orElseThrow().getPets())
+				.filteredOn(pet -> petName.equalsIgnoreCase(pet.getName()))
+				.hasSize(1);
+		}
+		finally {
+			executor.shutdownNow();
+		}
+	}
 
 	@Test
 	public void testDuplicatePetNameRaceConditionIsBlocked() throws Exception {

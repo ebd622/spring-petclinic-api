@@ -67,6 +67,12 @@ tasks.named('test') {
   finalizedBy tasks.named('jacocoTestReport')
 }
 
+tasks.named('processResources') {
+  from('specs/001-mvc-api-migration/contracts/openapi.yaml') {
+    into 'api-contract'
+  }
+}
+
 tasks.named('bootJar') {
   // AOT processing is enabled by the native plugin, but ordinary container images
   // should stay on the Java 17 JVM rather than triggering a Paketo native build.
